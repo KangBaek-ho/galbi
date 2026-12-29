@@ -258,7 +258,6 @@ addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.typ
 addEventListener('storage',e=>{if(e.key===NICK_KEY){nick=clean(e.newValue);showNick();btns()}});
 function btns(){pose();$('menu').hidden=true;$('top').innerHTML='';$('pad').style.display=seated?'none':'grid';$('bot').querySelectorAll('button').forEach(b=>b.remove());
 const add=(p,t,f,on)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();b.blur()};if(on)b.className='on';$(p).append(b)};
-if(window.charOn)add('top','캐릭터: '+CL[packLook()[0]].n,nextChar);
 add('top','닉네임: '+(getNick()||'정하기'),openNick);
 if(!seated){if(atCounter())add('bot','계산하기 (C)',pay);add('bot','문 열기/닫기 (F)',toggleDoor);return add('bot','의자에 앉기 (E)',sit)}
 add('top','주문하기',()=>{$('menu').hidden=!$('menu').hidden});
@@ -357,11 +356,11 @@ const CL=[{n:'아저씨',h:1.8,f:'man',p:['n0','n1','n2','n3','n4','n5','n6'],t:
 let lookMem={c:3,face:[-1,-1,-1,1]},ready=false,tailT,wingT;const flagT=[];
 function readLook(){try{const d=JSON.parse(localStorage.getItem('pick2'));if(d)lookMem=d}catch(e){}return lookMem}
 const packLook=()=>{const d=readLook(),c=CL[d.c]?d.c|0:3;return[c,d.face?d.face[c]|0:-1,d.wing?1:0,d.tail?1:0,d.flags&&d.flags[0]?1:0,d.flags&&d.flags[1]?1:0]};
-function nextChar(){const d=readLook();d.c=((d.c|0)+1)%4;try{localStorage.setItem('pick2',JSON.stringify(d))}catch(e){}btns()}
+
 function unpack(geo){const q=geo.userData.q;if(!q||geo.userData.done)return;geo.userData.done=true;for(const[name,key]of[['position','POSITION'],['normal','NORMAL'],['uv','TEXCOORD_0']]){const a=geo.attributes[name];if(!a)continue;const n=a.itemSize,out=new Float32Array(a.count*n),get=['getX','getY','getZ'];for(let i=0;i<a.count;i++)for(let k=0;k<n;k++){const v=a[get[k]](i);out[i*n+k]=name==='normal'?v/127:q[key][0][k]+v*q[key][1][k]}geo.setAttribute(name,new T.BufferAttribute(out,n))}geo.computeBoundingBox();geo.computeBoundingSphere()}
 function plain(m){const o=new T.MeshLambertMaterial({color:m.color?m.color.clone().convertLinearToSRGB():0xffffff,map:m.map||null,side:m.side,transparent:m.transparent,alphaTest:m.alphaTest,vertexColors:m.vertexColors});if(o.map)o.map.encoding=T.LinearEncoding;return o}
 const load=b=>new Promise((ok,no)=>new T.GLTFLoader().parse(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,'',g=>{g.scene.traverse(o=>{if(o.isMesh){unpack(o.geometry);o.material=plain(o.material)}});ok(g)},no));
-function faceTex(n){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.lineCap='round';x.strokeStyle='#3a1f10';x.lineWidth=11;const dot=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()},line=(...p)=>{x.beginPath();x.moveTo(p[0],p[1]);x.quadraticCurveTo(p[2],p[3],p[4],p[5]);x.stroke()};for(const px of[78,178]){dot(px,112,19,'#3a1f10');dot(px+6,105,6,'#fff')}for(const px of[48,208])dot(px,158,16,'#ff5a4d');if(n===0){line(48,62,80,72,110,92);line(208,62,176,72,146,92);line(96,200,128,166,160,200)}else{line(90,168,128,212,166,168);if(n===2){x.fillStyle='#ff6f86';x.beginPath();x.ellipse(144,203,19,25,-.25,0,7);x.fill()}}return new T.CanvasTexture(c)}
+function faceTex(n){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.lineCap='round';x.strokeStyle='#3a1f10';x.lineWidth=11;const dot=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()},line=(...p)=>{x.beginPath();x.moveTo(p[0],p[1]);x.quadraticCurveTo(p[2],p[3],p[4],p[5]);x.stroke()};for(const px of[78,178]){dot(px,112,19,'#3a1f10');dot(px+6,105,6,'#fff')}for(const px of[48,208])dot(px,158,16,'#ff5a4d');if(n===0){line(48,62,80,72,110,92);line(208,62,176,72,146,92);line(96,200,128,166,160,200)}else if(n===3){x.fillStyle='#3a1f10';x.beginPath();x.ellipse(128,192,22,28,0,0,7);x.fill()}else{line(90,168,128,212,166,168);if(n===2){x.fillStyle='#ff6f86';x.beginPath();x.ellipse(144,203,19,25,-.25,0,7);x.fill()}}return new T.CanvasTexture(c)}
 function build(c,gl){const root=new T.Group();gl.scene.updateMatrixWorld(true);const parts=[];gl.scene.traverse(o=>{if(!o.isMesh)return;let p=o;while(p&&!/^n\d+$/.test(p.name))p=p.parent;if(!p||!c.p.includes(p.name))return;const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);if(c.f==='blend')geo.rotateY(Math.PI);parts.push({geo,mat:o.material,id:p.name})});
 const bx=new T.Box3();parts.forEach(p=>{p.geo.computeBoundingBox();bx.union(p.geo.boundingBox)});const s=c.h/(bx.max.y-bx.min.y),mid=bx.getCenter(new T.Vector3());
 c.parts=parts.map(p=>{p.geo.translate(-mid.x,-bx.min.y,-mid.z);p.geo.scale(s,s,s);const m=new T.Mesh(p.geo,c.f==='blend'&&p.id==='n6'?new T.MeshBasicMaterial({color:'#221',side:T.DoubleSide}):p.mat);root.add(m);return{m,id:p.id}});
@@ -370,7 +369,7 @@ function addFace(c,i){const[id,from,scale,dy]=[['n2',0,.82,-.1],['n2',.86,1.9,-.
 const m=bx.getCenter(new T.Vector3()),size=bx.getSize(new T.Vector3()),w=size.x*scale,geo=new T.PlaneGeometry(w,w,20,20);geo.translate(m.x-(i===2?size.x*.14:0),m.y+size.y*dy,0);const p=geo.attributes.position,ray=new T.Raycaster(),dir=new T.Vector3(0,0,-1);for(let k=0;k<p.count;k++){ray.set(new T.Vector3(p.getX(k),p.getY(k),9),dir);const q=ray.intersectObject(head)[0];p.setZ(k,(i===1?bx.max.z:q?Math.max(q.point.z,m.z):m.z)+.012)}c.faceGeo=geo}
 function makeAvatar([ci,face,wing,tail,f0,f1]){const c=CL[ci]||CL[3],wrap=new T.Group(),root=new T.Group();wrap.add(root);wrap.scale.setScalar(K);wrap.rotation.y=Math.PI;
 const parts=c.parts.map(({m,id})=>{const n=new T.Mesh(c.f==='chick'?m.geometry.clone():m.geometry,m.material);n.frustumCulled=false;root.add(n);return{m:n,id,base:c.f==='chick'?n.geometry.attributes.position.array.slice():null}});
-if(face>=0&&face<3){const n=new T.Mesh(c.faceGeo,new T.MeshBasicMaterial({map:faces[face],alphaTest:.3,side:T.DoubleSide}));root.add(n)}
+if(face>=0&&face<4){const n=new T.Mesh(c.faceGeo,new T.MeshBasicMaterial({map:faces[face],alphaTest:.3,side:T.DoubleSide}));root.add(n)}
 if(tail){const t=tailT.clone();t.position.copy(c.anchor);t.scale.setScalar(c.h*.55);root.add(t)}
 if(wing){const w=wingT.clone();w.scale.setScalar(c.h*.95);w.position.set(0,c.h*.6,c.backZ-.05);root.add(w)}
 [f0,f1].forEach((v,i)=>{if(!v||!flagT[i])return;const f=flagT[i].clone(),o=f0&&f1?(i?1:-1)*c.h*.13:0;f.scale.setScalar(c.h*.95);f.position.set(-o*.86,c.h*.5-o*.5,c.backZ-.02-i*.015);root.add(f)});
@@ -384,7 +383,7 @@ function dress(p,look,sit,dt){const key=look.join();if(p.key!==key){if(p.av)p.g.
 const a=p.av,q=p.g.position,moving=!sit&&Math.hypot(q.x-a.x,q.z-a.z)>.02;a.x=q.x;a.z=q.z;poseAv(a,sit,moving,dt)}
 window.charOn=true;let myLook=packLook(),lookT=0,faces=[];
 function charTick(dt){if(!ready)return;if((lookT+=dt)>1){lookT=0;myLook=packLook()}dress(guest,myLook,seated,dt);for(const p of peers.values())if(p.look)dress(p,p.look,p.sit,dt)}
-if(T.GLTFLoader)(async()=>{try{const gl={};for(const k in CDATA)gl[k]=await load(CDATA[k]);faces=[0,1,2].map(faceTex);CL.forEach((c,i)=>{build(c,gl[c.f]);addFace(c,i)});
+if(T.GLTFLoader)(async()=>{try{const gl={};for(const k in CDATA)gl[k]=await load(CDATA[k]);faces=[0,1,2,3].map(faceTex);CL.forEach((c,i)=>{build(c,gl[c.f]);addFace(c,i)});
 let geo,mat;gl.tail.scene.updateMatrixWorld(true);gl.tail.scene.traverse(o=>{if(o.isMesh){geo=o.geometry.clone().applyMatrix4(o.matrixWorld);mat=o.material}});geo.computeBoundingBox();const p=geo.attributes.position,min=geo.boundingBox.min.x;let y=0,z=0,n=0;for(let i=0;i<p.count;i++)if(p.getX(i)<min+.03){y+=p.getY(i);z+=p.getZ(i);n++}geo.translate(-min,-y/n,-z/n);geo.rotateY(Math.PI/2);tailT=new T.Group();tailT.add(new T.Mesh(geo,mat));
 for(const d of CFLAGS){const img=new Image();img.src=d.src;await img.decode();const tx=new T.Texture(img);tx.needsUpdate=true;const s=1/d.h,g=new T.PlaneGeometry(d.w*s,d.h*s);g.translate((d.w/2-d.w*.535)*s,(d.h*.63-d.h/2)*s,0);g.rotateZ(-75*Math.PI/180);g.rotateY(Math.PI);const f=new T.Group();f.add(new T.Mesh(g,new T.MeshBasicMaterial({map:tx,alphaTest:.5,side:T.DoubleSide})));flagT.push(f)}
 wingT=new T.Group();gl.wing.scene.traverse(o=>{if(o.isMesh)wingT.add(o.clone())});ready=true}catch(e){console.error('character',e)}})();
@@ -408,6 +407,7 @@ const k=Math.max(1,1.25/cam.aspect),p=me.position;
 const to=seated?new T.Vector3(set.position.x+Math.sin(yaw)*11*k,(14+Math.max(pit,-.4)*6)*k,set.position.z+Math.cos(yaw)*11*k):new T.Vector3(p.x+Math.sin(yaw)*12,7+Math.max(pit,-.4)*8,p.z+Math.cos(yaw)*12);
 const aimAt=seated?new T.Vector3(set.position.x,0,set.position.z+.3):new T.Vector3(p.x,1,p.z);
 aimAt.y+=Math.max(0,-pit-.1)*14;
+if(!seated&&p.z<18)to.z=Math.min(to.z,16.5);
 pos.lerp(to,.1);look.lerp(aimAt,.15);cam.position.copy(pos);cam.lookAt(look);
 if(atCounter()!==wasAt){wasAt=!wasAt;btns()}
 customers(dt,t);
